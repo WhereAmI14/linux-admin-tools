@@ -36,7 +36,23 @@ DOMS=$(mktemp) || exit 1
 PICK=$(mktemp) || exit 1
 trap 'rm -f "$TMP" "$DOMS" "$PICK" "$PICK.sel"' EXIT
 
-ask() { read -e -r -p "${CYAN}$1${DEFAULT} " "$2"; }
+# Where to read answers from. When run as "curl ... | bash", stdin is the
+# script itself, so prompts must read from the terminal (/dev/tty) instead.
+if [ -t 0 ]; then
+  INPUT=/dev/stdin
+elif { : < /dev/tty; } 2>/dev/null; then
+  INPUT=/dev/tty
+else
+  INPUT=/dev/stdin   # no terminal at all: answers can be piped in
+fi
+
+ask() {
+  if ! read -e -r -p "${CYAN}$1${DEFAULT} " "$2" < "$INPUT"; then
+    echo
+    echo "${RED}No input available - exiting.${DEFAULT}" >&2
+    exit 1
+  fi
+}
 
 # ---------------------------------------------------------------- user scope
 while true; do
